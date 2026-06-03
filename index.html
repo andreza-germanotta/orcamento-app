@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Controle Orçamentário Boticário</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-container">
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <h1>💄 Controle Orçamentário</h1>
+    <p>CP Grupo Lara - Canal Loja &amp; Canal VD</p>
+  </header>
+
+  <!-- SELETOR DE MÊS -->
+  <div class="month-selector">
+    <button onclick="mesAnterior()">◀</button>
+    <span class="current-month" id="current-month">Abril 2026</span>
+    <button onclick="mesProximo()">▶</button>
+  </div>
+
+  <!-- ABAS -->
+  <div class="card" style="padding:10px;margin-bottom:16px;">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-primary" id="tab-mensal" onclick="selecionarAba('mensal')">📅 Mês</button>
+      <button type="button" class="btn" id="tab-anual" onclick="selecionarAba('anual')">📊 Consolidado do Ano</button>
+    </div>
+  </div>
+
+  <!-- ALERTA -->
+  <div id="alert-container"></div>
+
+  <div id="view-mensal">
+
+  <!-- ===== 1. ORÇAMENTO PLANEJADO ===== -->
+  <div class="card">
+    <div class="card-title"><span class="icon">💰</span> Orçamento Planejado do Mês</div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="input-plan-loja">Canal Loja (R$)</label>
+        <input type="text" id="input-plan-loja" placeholder="Ex: 351241"
+               onfocus="limparInput(this)" onblur="formatarInput(this)"
+               onkeydown="if(event.key==='Enter') atualizarPlanejado()">
+      </div>
+      <div class="form-group">
+        <label for="input-plan-vd">Canal VD (R$)</label>
+        <input type="text" id="input-plan-vd" placeholder="Ex: 3848706"
+               onfocus="limparInput(this)" onblur="formatarInput(this)"
+               onkeydown="if(event.key==='Enter') atualizarPlanejado()">
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="atualizarPlanejado()">✅ Salvar Planejamento</button>
+    <p style="color:var(--text-muted);font-size:0.78rem;margin-top:10px;">
+      💡 Ao salvar, o total será dividido igualmente nas 4 semanas e exibido ao lado de cada canal na seção de previsão.
+    </p>
+  </div>
+
+  <!-- STAT CARDS -->
+  <div class="grid-3" style="margin-bottom:20px">
+    <div class="stat-card stat-blue">
+      <div class="stat-value" id="stat-plan-loja">R$ 0</div>
+      <div class="stat-label">Planejado Canal Loja</div>
+    </div>
+    <div class="stat-card stat-purple">
+      <div class="stat-value" id="stat-plan-vd">R$ 0</div>
+      <div class="stat-label">Planejado Canal VD</div>
+    </div>
+    <div class="stat-card stat-green">
+      <div class="stat-value" id="stat-plan-total">R$ 0</div>
+      <div class="stat-label">Planejado Total</div>
+    </div>
+  </div>
+
+  <!-- BARRA DE PROGRESSO -->
+  <div class="card">
+    <div class="card-title"><span class="icon">📊</span> Gasto Total vs Orçamento Planejado</div>
+    <div class="progress-container progress-green" id="progress-container">
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+        <span class="progress-label" id="progress-pct">0%</span>
+      </div>
+      <div class="progress-markers">
+        <span>0%</span><span>25%</span><span>50%</span>
+        <span style="color:var(--accent-yellow)">80%</span>
+        <span style="color:var(--accent-red)">100%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 2. TABELA CONSOLIDADA PLANEJAMENTO ===== -->
+  <div class="card">
+    <div class="card-title"><span class="icon">📋</span> Planejamento — Consolidado do Mês</div>
+    <div class="table-scroll">
+      <table class="tabela-consolidada">
+        <thead>
+          <tr>
+            <th>Consolidado</th>
+            <th>Planejado Mês</th>
+            <th style="color:var(--accent-yellow)">Pedidos Especiais ⭐</th>
+            <th>Previsão Pedido</th>
+            <th>Real Faturado</th>
+            <th>VR%</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-consolidado"></tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <!-- ===== 4. ADICIONAR PEDIDOS ===== -->
+  <div class="grid-2">
+
+    <!-- Pedido Regular -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📦</span> Pedido de Reposição</div>
+      <div class="form-group">
+        <label for="input-reg-nome">Nome do Pedido</label>
+        <input type="text" id="input-reg-nome" placeholder="Ex: Reposição Linha Nativa">
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="input-reg-valor">Valor (R$)</label>
+          <input type="text" id="input-reg-valor" placeholder="0"
+                 onfocus="limparInput(this)" onblur="formatarInput(this)">
+        </div>
+        <div class="form-group">
+          <label for="input-reg-semana">Semana</label>
+          <select id="input-reg-semana">
+            <option value="0">Semana 1</option>
+            <option value="1">Semana 2</option>
+            <option value="2">Semana 3</option>
+            <option value="3">Semana 4</option>
+            <option value="4">Semana 5 (opcional)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="input-reg-canal">Canal</label>
+        <select id="input-reg-canal">
+          <option value="Loja">Canal Loja</option>
+          <option value="VD">Canal VD</option>
+          <option value="Ambos">Ambos</option>
+        </select>
+      </div>
+      <button class="btn btn-success btn-block" onclick="adicionarRegular()">
+        ➕ Adicionar Pedido
+      </button>
+    </div>
+
+    <!-- Pedido Especial -->
+    <div class="card">
+      <div class="card-title"><span class="icon">⭐</span> Pedido Especial / Antecipação</div>
+      <p style="color:var(--text-secondary);font-size:0.82rem;margin-bottom:14px;">
+        Lançamentos surpresa ou ciclos antecipados pela Boticário.
+        <strong style="color:var(--accent-yellow)">O orçamento das outras semanas será reduzido automaticamente para acomodar este pedido especial.</strong>
+      </p>
+      <div class="form-group">
+        <label for="input-esp-nome">Nome do Pedido Especial</label>
+        <input type="text" id="input-esp-nome" placeholder="Ex: Lançamento Dia das Mães">
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="input-esp-valor">Valor (R$)</label>
+          <input type="text" id="input-esp-valor" placeholder="0"
+                 onfocus="limparInput(this)" onblur="formatarInput(this)">
+        </div>
+        <div class="form-group">
+          <label for="input-esp-semana">Semana</label>
+          <select id="input-esp-semana">
+            <option value="0">Semana 1</option>
+            <option value="1">Semana 2</option>
+            <option value="2">Semana 3</option>
+            <option value="3">Semana 4</option>
+            <option value="4">Semana 5 (opcional)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="input-esp-canal">Canal</label>
+        <select id="input-esp-canal">
+          <option value="Loja">Canal Loja</option>
+          <option value="VD">Canal VD</option>
+          <option value="Ambos">Ambos</option>
+        </select>
+      </div>
+      <button class="btn btn-warning btn-block" onclick="adicionarEspecial()">
+        ⚡ Registrar Pedido Especial
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== 5. LISTA DE PEDIDOS ===== -->
+  <div class="card">
+    <div class="card-title"><span class="icon">🗂️</span> Todos os Pedidos do Mês</div>
+    <div id="pedidos-list"></div>
+  </div>
+
+  <!-- ===== 6. TABELAS PREVISÃO/REAL POR SEMANA ===== -->
+  <h2 style="font-size:1rem;font-weight:700;color:var(--text-secondary);margin:8px 0 12px;text-transform:uppercase;letter-spacing:1px;">
+    📈 Previsão vs Real por Semana
+  </h2>
+  <div id="semanas-container"></div>
+
+  <!-- ===== 7. EXPORTAR ===== -->
+  <div class="card">
+    <div class="card-title"><span class="icon">📤</span> Exportar para Google Sheets</div>
+    <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:14px;">
+      Gera resumo formatado para colar no Sheets e compartilhar com o financeiro.
+    </p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="exportarSheets()">📋 Gerar e Copiar Resumo</button>
+      <button class="btn btn-danger btn-sm" onclick="resetarMes()">🔄 Resetar Mês</button>
+    </div>
+    <div id="export-area" style="display:none;margin-top:16px;">
+      <pre class="export-area" id="export-text"></pre>
+    </div>
+  </div>
+
+  </div>
+
+  <!-- ===== CONSOLIDADO ANUAL ===== -->
+  <div id="view-anual" style="display:none;">
+    <div class="card">
+      <div class="card-title"><span class="icon">📊</span> Consolidado do Ano</div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:16px;">
+        <button type="button" onclick="anoAnterior()">◀</button>
+        <strong id="current-year" style="font-size:1.25rem;">2026</strong>
+        <button type="button" onclick="anoProximo()">▶</button>
+      </div>
+      <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:14px;">
+        Visão ano a ano com mês, planejado, previsão, real faturado, saldo e variação sobre o planejado.
+      </p>
+      <div class="table-scroll">
+        <table class="tabela-consolidada">
+          <thead>
+            <tr>
+              <th>Mês</th>
+              <th>Planejado</th>
+              <th>Previsão Pedido</th>
+              <th>Real Faturado</th>
+              <th>Saldo</th>
+              <th>Variação</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-consolidado-ano"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📌</span> Consolidado por Canal no Ano</div>
+      <div class="table-scroll">
+        <table class="tabela-consolidada">
+          <thead>
+            <tr>
+              <th>Canal</th>
+              <th>Planejado</th>
+              <th>Previsão Pedido</th>
+              <th>Real Faturado</th>
+              <th>Saldo</th>
+              <th>Variação</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-consolidado-canais-ano"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="icon">📤</span> Exportar Consolidado do Ano para Google Sheets</div>
+      <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:14px;">
+        Copia o consolidado anual em formato tabulado para colar direto no Google Sheets.
+      </p>
+      <button class="btn btn-primary" onclick="exportarSheetsAno()">📋 Copiar Consolidado do Ano</button>
+      <div id="export-area-ano" style="display:none;margin-top:16px;">
+        <pre class="export-area" id="export-text-ano"></pre>
+      </div>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    <p>Controle Orçamentário Boticário v3.2.2 • Canal Loja + Canal VD</p>
+    <p style="margin-top:4px">☁️ Dados salvos e sincronizados na nuvem em tempo real</p>
+  </footer>
+
+</div>
+<!-- FIREBASE SDKs -->
+<script src="https://www.gstatic.com/firebasejs/10.10.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.10.0/firebase-database-compat.js"></script>
+<script src="app.js?v=3.3.2"></script>
+</body>
+</html>
